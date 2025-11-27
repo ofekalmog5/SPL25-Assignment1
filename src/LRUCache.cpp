@@ -18,7 +18,23 @@ AudioTrack* LRUCache::get(const std::string& track_id) {
  * TODO: Implement the put() method for LRUCache
  */
 bool LRUCache::put(PointerWrapper<AudioTrack> track) {
-    return false; // Placeholder
+bool evicted = false;
+if (!track){
+   return false;
+}
+size_t idx = findSlot(track->get_title());
+if(max_size!=idx){
+    slots[idx].access(++access_counter);
+    return false;
+}
+size_t empty = findEmptySlot();
+if(max_size==empty){
+    evictLRU();
+    evicted = true;
+    empty = findEmptySlot();
+}
+slots[empty].store(std::move(track), ++access_counter);
+return evicted;
 }
 
 bool LRUCache::evictLRU() {
@@ -57,14 +73,26 @@ size_t LRUCache::findSlot(const std::string& track_id) const {
         if (slots[i].isOccupied() && slots[i].getTrack()->get_title() == track_id) return i;
     }
     return max_size;
-
 }
-
 /**
  * TODO: Implement the findLRUSlot() method for LRUCache
  */
 size_t LRUCache::findLRUSlot() const {
-    return 0; // Placeholder
+    if(size()==0){
+        return max_size;
+    }
+    uint64_t curr_least_updated = (uint64_t)-1;
+    int min_ind = max_size;
+    for (size_t i = 0; i < max_size; ++i) {
+        if (slots[i].isOccupied()) {
+            uint64_t curr_obj_time = slots[i].getLastAccessTime();
+            if(curr_least_updated>curr_obj_time){
+            min_ind = i;
+            curr_least_updated = curr_obj_time;
+            }
+        }
+    }
+    return min_ind;
 }
 
 size_t LRUCache::findEmptySlot() const {

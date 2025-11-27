@@ -37,7 +37,13 @@ public:
      * Think about ownership and resource management.
      * Is the default destructor sufficient here?
      */
-    ~PointerWrapper() =default;
+    ~PointerWrapper() {
+        if(ptr!=nullptr)
+        {
+            delete ptr;
+            ptr=nullptr;
+        }
+    }
 
     // ========== COPY OPERATIONS (DELETED) ==========
 
@@ -60,16 +66,29 @@ public:
      * HINT: How should ownership transfer from one wrapper to another?
      * What should happen to the source wrapper after the move?
      */
-    PointerWrapper(PointerWrapper&& other) noexcept {}
-
+    PointerWrapper(PointerWrapper&& other) noexcept :ptr(other.ptr) 
+    {
+        other.ptr = nullptr;
+    }
     /**
      * TODO: Implement move assignment operator
      * HINT: Handle cleanup of current resource and ownership transfer
      * Don't forget about self-assignment!
      */
     PointerWrapper& operator=(PointerWrapper&& other) noexcept {
+    if (this == &other) {
         return *this;
     }
+
+    if (ptr != nullptr) {
+        delete ptr;
+    }
+    ptr = other.ptr; 
+
+    other.ptr = nullptr; 
+
+    return *this;
+}
 
     // ========== ACCESS OPERATIONS ==========
 
@@ -80,7 +99,10 @@ public:
      */
 
     T& operator*() const {
-        return *ptr;
+    if (ptr == nullptr) {
+        throw std::runtime_error("dereference a null PointerWrapper.");
+    }
+    return *ptr;
     };
 
     /**
@@ -89,7 +111,7 @@ public:
      * What safety checks should you perform?
      */
     T* operator->() const {
-        return nullptr;
+    return ptr;
     }
 
     /**
@@ -99,7 +121,10 @@ public:
      * @throws std::runtime_error if ptr is null
      */
     T* get() const {
-        return nullptr; // Placeholder
+        if (ptr == nullptr) {
+        throw std::runtime_error("runtime_error if ptr is null.");
+        }
+        return ptr; 
     }
 
     // ========== OWNERSHIP MANAGEMENT ==========
@@ -110,7 +135,9 @@ public:
      * Should the wrapper still own the pointer after calling release()?
      */
     T* release() {
-        return nullptr;
+        T* rptr = ptr;
+        ptr= nullptr;
+        return rptr;
     }
 
     /**
@@ -119,8 +146,12 @@ public:
      * What should happen to the old pointer?
      */
     void reset(T* new_ptr = nullptr) {
+   T* old_ptr = ptr;
+    ptr = new_ptr;
+    if (old_ptr != nullptr && old_ptr != new_ptr) {
+        delete old_ptr;
     }
-
+}
     // ========== UTILITY FUNCTIONS ==========
 
     /**
@@ -129,7 +160,7 @@ public:
      * Why might the explicit keyword be important here?
      */
     explicit operator bool() const {
-        return false; //placeholder
+        return ptr != nullptr;
     }
 
     /**
@@ -162,7 +193,8 @@ template<typename T>
 void swap(PointerWrapper<T>& lhs, PointerWrapper<T>& rhs) noexcept {
     // TODO: Implement global swap function
     // HINT: You can use the member swap function
-    //your code here...
+T* temp_ptr = lhs.ptr; 
+lhs.ptr = rhs.ptr;
+rhs.ptr = temp_ptr;
 }
-
 #endif // POINTERWRAPPER_H

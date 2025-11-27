@@ -6,12 +6,22 @@ Playlist::Playlist(const std::string& name)
     : head(nullptr), playlist_name(name), track_count(0) {
     std::cout << "Created playlist: " << name << std::endl;
 }
+Playlist::Playlist(const Playlist& other) = delete;
+
 // TODO: Fix memory leaks!
 // Students must fix this in Phase 1
 Playlist::~Playlist() {
-    #ifdef DEBUG
-    std::cout << "Destroying playlist: " << playlist_name << std::endl;
-    #endif
+   std::cout << "Destroying playlist: " << playlist_name << std::endl;
+    PlaylistNode* current = head;
+    while (current != nullptr) {
+        PlaylistNode* next = current->next;
+        if (current->track) { 
+            delete current->track;
+        }
+        delete current; 
+        current = next;
+    }
+    head = nullptr;
 }
 
 void Playlist::add_track(AudioTrack* track) {
@@ -37,24 +47,28 @@ void Playlist::remove_track(const std::string& title) {
     PlaylistNode* prev = nullptr;
 
     // Find the track to remove
-    while (current && current->track->get_title() != title) {
+    while (current && current  ->track  ->get_title() != title) {
         prev = current;
         current = current->next;
     }
 
     if (current) {
-        // Remove from linked list
-        if (prev) {
+         if (prev) {
             prev->next = current->next;
-        } else {
-            head = current->next;
+     } else {
+         head = current->next;
+     }
+        
+        if (current->track) {
+            delete current->track; 
         }
+         delete current;
 
         track_count--;
-        std::cout << "Removed '" << title << "' from playlist" << std::endl;
+         std::cout << "Removed '" << title << "' from playlist" << std::endl;
 
-    } else {
-        std::cout << "Track '" << title << "' not found in playlist" << std::endl;
+     } else {
+    std::cout << "Track '" << title << "' not found in playlist" << std::endl;
     }
 }
 

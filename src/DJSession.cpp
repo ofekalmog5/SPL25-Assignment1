@@ -26,6 +26,7 @@ bool DJSession::load_playlist(const std::string& playlist_name)  {
     auto it = session_config.playlists.find(playlist_name);
     if (it == session_config.playlists.end()) {
         std::cerr << "[ERROR] Playlist '" << playlist_name << "' not found in configuration.\n";
+        stats.errors++;
         return false;
     }
     
@@ -63,8 +64,30 @@ bool DJSession::load_playlist(const std::string& playlist_name)  {
 
  */
 int DJSession::load_track_to_controller(const std::string& track_name) {
-    // Your implementation here
-    return 0; // Placeholder
+    AudioTrack* track =library_service.findTrack(track_name);
+    if(!track){
+       std::cerr << "[ERROR] Track: \"" << track_name << "\" not found in library" << std::endl;
+    stats.errors++;
+    return 0;
+    }
+   std::cout << "[System] Loading track '" << track_name << "' to controller..." << std::endl;
+    int on_cache = controller_service.loadTrackToCache(*track);
+    if(on_cache==1){
+        stats.cache_hits++;
+    }
+    else if(on_cache==0){
+        stats.cache_misses++;
+    }
+    else if(on_cache==-1){
+        stats.cache_misses++;
+        stats.cache_evictions++;
+    }
+    else {
+        std::cerr << "[ERROR] Controller returned invalid status code: " << on_cache << std::endl;
+        stats.errors++; 
+        return 0;
+    }
+    return on_cache;
 }
 
 /**
@@ -74,9 +97,27 @@ int DJSession::load_track_to_controller(const std::string& track_name) {
  * @return: Whether track was successfully loaded to a deck
  */
 bool DJSession::load_track_to_mixer_deck(const std::string& track_title) {
-    std::cout << "[System] Delegating track transfer to MixingEngineService for: " << track_title << std::endl;
-    // your implementation here
-    return false; // Placeholder
+    AudioTrack* track = controller_service.getTrackFromCache(track_title);
+    if(!track){
+        std::cerr << "[ERROR] Track: \"" << track_title << "\" not found in cache" << std::endl;
+        stats.errors++;
+        return false;
+    }   
+    int result= mixing_service.loadTrackToDeck(*track);
+    if(result==1){
+        stats.deck_loads_b++;
+        stats.transitions++;
+    }
+    else if(result==0){
+        stats.deck_loads_a++;
+        stats.transitions++;
+    }
+    else if(result==-1){
+        stats.errors++;
+        std::cerr << "[ERROR] Cannot determine target deck for track: " << track_title << std::endl;
+        return false;
+    }
+    return true;
 }
 
 /**
@@ -90,6 +131,7 @@ void DJSession::simulate_dj_performance() {
     // 1. Load configuration
     if (!load_configuration()) {
         std::cerr << "[ERROR] Failed to load configuration. Aborting session." << std::endl;
+        stats.errors++;
         return;
     }
     
@@ -99,6 +141,7 @@ void DJSession::simulate_dj_performance() {
     // 3. Get available playlists from config
     if (session_config.playlists.empty()) {
         std::cerr << "[ERROR] No playlists found in configuration. Aborting session." << std::endl;
+        stats.errors++;
         return;
     }
     std::cout << "\nStarting DJ performance simulation..." << std::endl;
@@ -106,9 +149,48 @@ void DJSession::simulate_dj_performance() {
     std::cout << "Auto Sync: " << (session_config.auto_sync ? "enabled" : "disabled") << std::endl;
     std::cout << "Cache Capacity: " << session_config.controller_cache_size << " slots (LRU policy)" << std::endl;
     std::cout << "\n--- Processing Tracks ---" << std::endl;
-
-    std::cout << "TODO: Implement the DJ performance simulation workflow here." << std::endl;
-    // Your implementation here
+    if (play_all){
+        std::string playlist_name;
+        for (const auto& pair : session_config.playlists) {
+            playlist_name = pair.first;
+            bool result = load_playlist(playlist_name);
+            if(!result){
+                std::cerr << "[ERROR] load failed." << std::endl;
+                stats.errors++;
+            }
+            for(AudioTrack* t:library_service.getPlaylist().getTracks()){
+                std::string title = t->get_title();
+                std::cout << "\n–- Processing: "<<title <<" –-" << std::endl;
+                stats.tracks_processed++;
+                load_track_to_controller(title);
+                load_track_to_mixer_deck(title);
+            }
+        print_session_summary();
+        }
+    }
+    else{
+        std::string user_answer = display_playlist_menu_from_config();
+        while (true) {
+            if (user_answer=="") {
+            break; 
+            }
+            bool result = load_playlist(user_answer);
+            if(!result){
+                std::cerr << "[ERROR] load failed." << std::endl;
+                stats.errors++;
+            }
+            else{
+                for(AudioTrack* t:library_service.getPlaylist().getTracks()){
+                std::string title = t->get_title();
+                std::cout << "\n–- Processing: "<<title <<" –-" << std::endl;
+                stats.tracks_processed++;
+                load_track_to_controller(title);
+                load_track_to_mixer_deck(title);
+            }
+        }
+            user_answer = display_playlist_menu_from_config();
+        }
+    }
 }
 
 

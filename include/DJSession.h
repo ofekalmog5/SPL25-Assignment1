@@ -60,7 +60,7 @@ public:
      * @param name Session identifier
      */
     DJSession(const std::string& name = "DJ Session", bool play_all = false);
-
+    
     /**
      * @brief Destructor
      */

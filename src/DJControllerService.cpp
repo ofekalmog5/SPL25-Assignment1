@@ -9,9 +9,29 @@ DJControllerService::DJControllerService(size_t cache_size)
 /**
  * TODO: Implement loadTrackToCache method
  */
+
 int DJControllerService::loadTrackToCache(AudioTrack& track) {
-    // Your implementation here 
-    return 0; // Placeholder
+    const std::string title = track.get_title();
+    bool is_in_cache = cache.contains(title);
+    if(is_in_cache){
+        cache.get(title);
+        return 1;
+    }
+    PointerWrapper<AudioTrack> clone_wrapper = track.clone();
+    if (!clone_wrapper) {
+        std::cerr << "[ERROR] Track: \"" << title << "\" failed to clone.\n";
+        return -1; 
+    }
+    clone_wrapper->load();
+    clone_wrapper->analyze_beatgrid();
+    
+    bool evicted = cache.put(std::move(clone_wrapper));
+
+    if (evicted) {
+        return -1; 
+    } else {
+        return 0; 
+    }
 }
 
 void DJControllerService::set_cache_size(size_t new_size) {
@@ -28,6 +48,5 @@ void DJControllerService::displayCacheStatus() const {
  * TODO: Implement getTrackFromCache method
  */
 AudioTrack* DJControllerService::getTrackFromCache(const std::string& track_title) {
-    // Your implementation here
-    return nullptr; // Placeholder
+    return cache.get(track_title);
 }
