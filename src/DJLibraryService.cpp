@@ -7,8 +7,7 @@
 #include <filesystem>
 
 
-DJLibraryService::DJLibraryService(const Playlist& playlist) 
-    : playlist(playlist) {}
+
 /**
  * @brief Load a playlist from track indices referencing the library
  * @param library_tracks Vector of track info from config
@@ -89,11 +88,11 @@ void DJLibraryService::loadPlaylistFromIndices(const std::string& playlist_name,
         }
         AudioTrack* track = library[ind-1];
         PointerWrapper<AudioTrack> clone_wrapper =  track->clone();
-        AudioTrack* cloned_track = clone_wrapper.release();
         if(!clone_wrapper){
             std::cerr << "[ERROR] Track: \"" << track->get_title() << "\" failed to clone." << std::endl;
             continue;
         }
+        AudioTrack* cloned_track = clone_wrapper.release();
         cloned_track->load();
         cloned_track->analyze_beatgrid();
         playlist.add_track(cloned_track);

@@ -39,7 +39,8 @@ public:
      * Destructor
      */
     ~Playlist();
-
+    Playlist(const Playlist& other) = delete;
+    Playlist& operator=(const Playlist& other) = delete;
     /**
      * Add a track to the playlist
      * @param track Pointer to AudioTrack to add

@@ -18,7 +18,11 @@ private:
 public:
     MixingEngineService();
     ~MixingEngineService();
-
+    MixingEngineService(const MixingEngineService& other) = delete;
+    MixingEngineService& operator=(const MixingEngineService& other) = delete;
+    MixingEngineService(MixingEngineService&& other) = delete;
+    MixingEngineService& operator=(MixingEngineService&& other) = delete;
+    
     /** Contract: Load a track to the next deck per instant-transition policy
      * - @param track: reference to a cached track to be cloned for the mixer
      * - @return: index of the deck the track was loaded to (0 or 1), or -1 on failure.
